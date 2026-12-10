@@ -16,7 +16,12 @@ const sugestaoMelhoria = document.getElementById("sugestaoMelhoria");
 const sugestaoInput = document.getElementById("sugestao_melhoria");
 
 // ENDEREÇO DA API
-const API_URL = "http://localhost:3000/api/respostas";
+const ambienteLocal = ['localhost', '127.0.0.1']
+    .includes(window.location.hostname);
+
+const API_URL = ambienteLocal
+    ? 'http://localhost:3000/api/respostas'
+    : 'https://api-nps.h4solution.com.br/api/respostas';
 
 // CAMPO CONDICIONAL DE SUGESTÃO
 

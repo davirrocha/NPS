@@ -6,6 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Painel Administrativo | NPS</title>
 
+    <script>
+        if (!sessionStorage.getItem('token')) {
+            window.location.replace('login.html');
+        }
+    </script>
+
     <link rel="stylesheet" href="style.css">
 
     <link rel="icon" href="/front/assets/img/logo-h4.png">
@@ -47,7 +53,11 @@
                 </div>
 
                 <div class="user-info">
-                    <span>H4 Solutions</span>
+                    <span id="nomeUsuario">H4 Solutions</span>
+
+                    <button type="button" id="btnLogout">
+                        Sair
+                    </button>
                 </div>
             </header>
 

@@ -3,10 +3,11 @@ const express = require('express');
 const router = express.Router();
 
 const db = require('../config/database');
-
+const authMiddleware = require('../middlewares/authMiddleware');
 // ==========================================
 // CADASTRAR RESPOSTA NPS
 // ==========================================
+
 
 router.post('/', async (req, res) => {
 
@@ -22,25 +23,69 @@ router.post('/', async (req, res) => {
             atendimento_consultor,
             comprometimento_consultor,
             sugestao_melhoria
-        } = req.body;
+        } = req.body || {};
 
         // VALIDAR CAMPOS OBRIGATÓRIOS
 
+        const camposObrigatorios = [
+            nome,
+            email,
+            empresa,
+            motivo,
+            atendimento_consultor,
+            comprometimento_consultor
+        ];
+
         if (
-            !nome ||
-            !email ||
-            !empresa ||
-            !motivo ||
+            camposObrigatorios.some(campo =>
+                typeof campo !== 'string' || !campo.trim()
+            ) ||
             nota === undefined ||
-            nota === null ||
-            !atendimento_consultor ||
-            !comprometimento_consultor
+            nota === null
         ) {
-
             return res.status(400).json({
-                erro: 'Preencha todos os campos obrigatórios.'
+                erro: 'Preencha corretamente todos os campos obrigatórios.'
             });
+        }
 
+        // VALIDAR CAMPOS OPCIONAIS
+
+        if (
+            (comentario != null &&
+                typeof comentario !== 'string') ||
+            (sugestao_melhoria != null &&
+                typeof sugestao_melhoria !== 'string')
+        ) {
+            return res.status(400).json({
+                erro: 'Comentário ou sugestão inválidos.'
+            });
+        }
+
+        // VALIDAR TAMANHO DOS CAMPOS
+
+        if (
+            nome.trim().length > 150 ||
+            email.trim().length > 150 ||
+            empresa.trim().length > 150 ||
+            motivo.trim().length > 100 ||
+            atendimento_consultor.trim().length > 30 ||
+            comprometimento_consultor.trim().length > 30 ||
+            (comentario?.length || 0) > 2000 ||
+            (sugestao_melhoria?.length || 0) > 2000
+        ) {
+            return res.status(400).json({
+                erro: 'Um ou mais campos excedem o limite de caracteres.'
+            });
+        }
+
+        // VALIDAR E-MAIL
+
+        const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailValido.test(email.trim())) {
+            return res.status(400).json({
+                erro: 'Informe um e-mail válido.'
+            });
         }
 
         // VALIDAR NOTA
@@ -50,24 +95,48 @@ router.post('/', async (req, res) => {
             nota < 0 ||
             nota > 10
         ) {
-
             return res.status(400).json({
                 erro: 'A nota deve estar entre 0 e 10.'
             });
+        }
 
+        // VALIDAR OPÇÕES DE AVALIAÇÃO
+
+        const opcoesAtendimento = [
+            'Excelente',
+            'Muito bom',
+            'Bom',
+            'Regular',
+            'Ruim'
+        ];
+
+        const opcoesComprometimento = [
+            ...opcoesAtendimento,
+            'Precisa Melhorar'
+        ];
+
+        if (
+            !opcoesAtendimento.includes(
+                atendimento_consultor.trim()
+            ) ||
+            !opcoesComprometimento.includes(
+                comprometimento_consultor.trim()
+            )
+        ) {
+            return res.status(400).json({
+                erro: 'Selecione uma opção de avaliação válida.'
+            });
         }
 
         // VALIDAR SUGESTÃO DE MELHORIA
 
         if (
-            comprometimento_consultor === 'Precisa Melhorar' &&
+            comprometimento_consultor.trim() === 'Precisa Melhorar' &&
             !sugestao_melhoria?.trim()
         ) {
-
             return res.status(400).json({
                 erro: 'Informe uma sugestão de melhoria.'
             });
-
         }
 
         // SALVAR NO MYSQL
@@ -89,34 +158,33 @@ router.post('/', async (req, res) => {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 
             [
-                nome,
-                email,
-                empresa,
+                nome.trim(),
+                email.trim().toLowerCase(),
+                empresa.trim(),
                 nota,
-                motivo,
-                comentario || null,
-                atendimento_consultor,
-                comprometimento_consultor,
+                motivo.trim(),
+                comentario?.trim() || null,
+                atendimento_consultor.trim(),
+                comprometimento_consultor.trim(),
                 sugestao_melhoria?.trim() || null
             ]
 
         );
 
         return res.status(201).json({
-
             mensagem: 'Avaliação cadastrada com sucesso!',
             id: resultado.insertId
-
         });
 
     } catch (erro) {
 
-        console.error('Erro ao cadastrar:', erro);
+        console.error(
+            'Erro ao cadastrar avaliação:',
+            erro.code || 'ERRO_INTERNO'
+        );
 
         return res.status(500).json({
-
             erro: 'Não foi possível cadastrar sua avaliação.'
-
         });
 
     }
@@ -128,7 +196,7 @@ router.post('/', async (req, res) => {
 // BUSCAR TODAS AS RESPOSTAS
 // ==========================================
 
-router.get('/', async (req, res) => {
+router.get('/', authMiddleware, async (req, res) => {
 
     try {
 
@@ -172,7 +240,7 @@ router.get('/', async (req, res) => {
 // RESUMO DOS INDICADORES NPS
 // ==========================================
 
-router.get('/resumo', async (req, res) => {
+router.get('/resumo', authMiddleware, async (req, res) => {
 
     try {
 

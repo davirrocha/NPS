@@ -1,10 +1,27 @@
-
 /* ==========================================
    CONFIGURAÇÕES
 ========================================== */
 
 // Endereço do nosso backend
-const API_URL = 'http://localhost:3000/api/respostas';
+const ambienteLocal = ['localhost', '127.0.0.1']
+    .includes(window.location.hostname);
+
+const API_URL = ambienteLocal
+    ? 'http://localhost:3000/api/respostas'
+    : 'https://api-nps.h4solution.com.br/api/respostas';
+
+const token = sessionStorage.getItem('token');
+
+function encerrarSessao() {
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('usuario');
+
+    window.location.replace('login.html');
+}
+
+if (!token) {
+    encerrarSessao();
+}
 
 // Armazenamento das avaliações
 let todasAvaliacoes = [];
@@ -47,11 +64,27 @@ async function carregarDados() {
 
     try {
 
+        if (!token) return;
+
+        const headers = {
+            'Authorization': `Bearer ${token}`
+        };
+
         const [respostasResponse, resumoResponse] =
             await Promise.all([
-                fetch(API_URL),
-                fetch(`${API_URL}/resumo`)
+                fetch(API_URL, { headers }),
+                fetch(`${API_URL}/resumo`, { headers })
             ]);
+
+        if (
+            respostasResponse.status === 401 ||
+            respostasResponse.status === 403 ||
+            resumoResponse.status === 401 ||
+            resumoResponse.status === 403
+        ) {
+            encerrarSessao();
+            return;
+        }
 
         if (!respostasResponse.ok || !resumoResponse.ok) {
             throw new Error('Erro ao consultar a API.');
@@ -65,9 +98,6 @@ async function carregarDados() {
         }
 
         todasAvaliacoes = respostas;
-
-        console.log('Avaliações recebidas:', respostas);
-        console.log('Resumo NPS recebido:', resumo);
 
         preencherFiltroEmpresas();
 
@@ -576,9 +606,26 @@ elementos.limparFiltros.addEventListener('click', () => {
    INICIALIZAR PAINEL
 ========================================== */
 
-carregarDados();
+if (token) {
 
-// Atualizar painel automaticamente a cada 15 segundos
-setInterval(() => {
+    try {
+        const usuario = JSON.parse(
+            sessionStorage.getItem('usuario') || '{}'
+        );
+
+        document.getElementById('nomeUsuario').textContent =
+            usuario?.nome || 'Administrador';
+
+    } catch {
+        document.getElementById('nomeUsuario').textContent =
+            'Administrador';
+    }
+
+    document.getElementById('btnLogout')
+        .addEventListener('click', encerrarSessao);
+
     carregarDados();
-}, 15000);
+
+    // Atualização automática a cada 15 segundos
+    setInterval(carregarDados, 15000);
+}

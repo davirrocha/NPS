@@ -1,4 +1,3 @@
-
 /* ==============================
    CONFIGURAÇÕES GERAIS
 ============================== */
@@ -294,6 +293,32 @@ tbody tr:hover {
     background: #252A33;
 }
 
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+#btnLogout {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+
+    background: #F28C28;
+    color: #FFFFFF;
+
+    font-family: inherit;
+    font-size: .9rem;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: .3s;
+}
+
+#btnLogout:hover {
+    background: #E47A19;
+}
+
 
 /* ==============================
    RESPONSIVIDADE
@@ -365,4 +390,3 @@ tbody tr:hover {
     }
 
 }
-
