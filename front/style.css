@@ -130,12 +130,15 @@ body {
     font-size: .8rem;
 }
 
-/* SELECT AND TEXTAREA */
+/* INPUT, SELECT AND TEXTAREA */
 
+.question input,
 .question select,
 .question textarea {
     width: 100%;
     padding: 16px;
+
+    margin-bottom: 15px;
 
     border: 1px solid #D1D5DB;
     border-radius: 12px;
@@ -149,8 +152,17 @@ body {
     transition: .3s;
 }
 
+.question input,
 .question select {
     cursor: pointer;
+}
+
+/*INPUT NOME, EMAIL E TELEFONE - SEM CURSOR POINTER*/
+
+#nome,
+#email,
+#empresa {
+    cursor: text;
 }
 
 .question textarea {
@@ -158,6 +170,9 @@ body {
     resize: vertical;
 }
 
+/* EFEITO AO CLICAR */
+
+.question input:focus,
 .question select:focus,
 .question textarea:focus {
     outline: none;
@@ -166,6 +181,9 @@ body {
     box-shadow: 0 0 0 4px rgba(242, 140, 40, .15);
 }
 
+/* PLACEHOLDERS */
+
+.question input::placeholder,
 .question textarea::placeholder {
     color: #999;
 }
@@ -201,12 +219,28 @@ body {
 
 .btn-start {
     display: none;
+    flex-direction: column;
     justify-content: center;
+    align-items: center;
     margin-top: 25px;
+    gap: 6px;
 }
 
 .start {
     width: 50%;
+}
+
+/* BACK HOME H4*/
+
+#linkHomePage {
+    text-decoration: none;
+    background-color: var(--blue);
+    text-align: center;
+}
+
+#linkHomePage:hover {
+    background: #1D4D7A;
+    box-shadow: 0 8px 20px rgba(37, 31, 113, 0.25)
 }
 
 /* SUCCESS MESSAGE */

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Pesquisa de Satisfação - NPS</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="./assets/img/logo-h4.png">
+    <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- LOGO -->
+        <img src="./assets/img/logo-h4.png" alt="H4 Solutions">
+
+        <!-- CABEÇALHO -->
+        <div class="header" id="header">
+
+            <h1>Sua experiência com a H4 Solution importa!</h1>
+
+            <p>
+                Acreditamos que um bom atendimento não se mede apenas pela entrega, mas pela parceria, pela confiança e
+                pelo impacto que geramos no dia a dia.
+
+                Queremos ouvir você. Esta pesquisa é rápida e nos ajudará a reconhecer o que estamos fazendo bem e,
+                principalmente, onde podemos evoluir.
+
+                Sua opinião é muito importante para nós.
+            </p>
+
+            <h3>Vamos levar menos de 2 minutos.</h3>
+
+        </div>
+
+        <!-- FORMULÁRIO NPS -->
+        <form id="npsForm">
+
+            <!-- IDENTIFICAÇÃO DO CLIENTE -->
+            <div class="question">
+
+                <h3>Seus dados</h3>
+
+                <input type="text" id="nome" placeholder="Seu nome completo" maxlength="150" required>
+
+                <input type="email" id="email" placeholder="Seu e-mail" maxlength="150" required>
+
+                <input type="text" id="empresa" placeholder="Nome da empresa" maxlength="150" required>
+
+            </div>
+            <!-- NOTA NPS -->
+            <div class="question">
+
+                <h3>
+                    1. De 0 a 10, o quanto você recomendaria a H4 Solution para outra empresa que busca serviços de
+                    consultoria e tecnologia?
+                </h3>
+
+                <div class="rating" id="rating">
+                    <!-- Notas geradas pelo JavaScript -->
+                </div>
+
+                <div class="labels">
+                    <span>Nada provável</span>
+                    <span>Muito provável</span>
+                </div>
+
+            </div>
+
+            <!-- MOTIVO DA AVALIAÇÃO -->
+            <div class="question">
+
+                <h3>2. Qual o principal motivo da sua nota?</h3>
+
+                <select id="reason" required>
+
+                    <option value="">Selecione uma opção</option>
+
+                    <option value="Atendimento">Atendimento</option>
+                    <option value="Agilidade">Agilidade</option>
+                    <option value="Qualidade">Qualidade dos serviços</option>
+                    <option value="Preço">Preço e custo-benefício</option>
+                    <option value="Outro">Outro</option>
+
+                </select>
+
+            </div>
+
+            <!-- PERGUNTA SOBRE ATENDIMENTO -->
+            <div class="question">
+
+                <h3>
+                    3. Como você avalia o atendimento prestado pelo nosso consultor?
+                </h3>
+
+                <label for="atendimento_consultor">Sua avaliação:</label>
+
+                <select id="atendimento_consultor" required>
+
+                    <option value="">Selecione uma opção</option>
+
+                    <option value="Excelente">Excelente</option>
+                    <option value="Muito bom">Muito bom</option>
+                    <option value="Bom">Bom</option>
+                    <option value="Regular">Regular</option>
+                    <option value="Ruim">Ruim</option>
+
+                </select>
+
+            </div>
+
+            <!-- PERGUNTA SOBRE COMPROMETIMENTO -->
+            <div class="question">
+
+                <h3>
+                    4. Como você avalia o comprometimento do consultor com os prazos, retornos e resolução das suas
+                    demandas?
+                </h3>
+
+                <label for="comprometimento_consultor">Sua avaliação:</label>
+
+                <select id="comprometimento_consultor" required>
+
+                    <option value="">Selecione uma opção</option>
+
+                    <option value="Excelente">Excelente</option>
+                    <option value="Muito bom">Muito bom</option>
+                    <option value="Bom">Bom</option>
+                    <option value="Regular">Regular</option>
+                    <option value="Ruim">Ruim</option>
+                    <option value="Precisa Melhorar">Precisa Melhorar</option>
+
+                </select>
+
+                <!-- CAMPO DE SUGESTÃO -->
+                <div id="sugestaoMelhoria" style="display: none;">
+
+                    <label for="sugestao_melhoria">
+                        O que podemos melhorar?
+                    </label>
+
+                    <textarea id="sugestao_melhoria" placeholder="Conte para nós como podemos melhorar..."></textarea>
+
+                </div>
+
+            </div>
+
+            <!-- COMENTÁRIO -->
+            <div class="question">
+
+                <h3>
+                    5. Se você pudesse destacar um ponto positivo ou sugerir uma melhoria no nosso atendimento, qual
+                    seria?
+                </h3>
+
+                <textarea id="comment" placeholder="Compartilhe sua sugestão..."></textarea>
+
+            </div>
+
+            <!-- BOTÃO ENVIAR -->
+            <button type="submit" class="submit" id="submit">
+                Enviar avaliação
+            </button>
+
+        </form>
+
+        <!-- MENSAGEM DE SUCESSO -->
+        <div id="success">
+
+            <h2>Obrigado por fazer parte da nossa jornada!</h2>
+
+            <p>Na H4 Solution, acreditamos que a evolução acontece quando construímos juntos.
+
+                Cada resposta será considerada com atenção e responsabilidade. Nosso compromisso é transformar feedback
+                em ações concretas para entregar uma experiência cada vez melhor.
+
+                H4 Solution</p>
+
+        </div>
+
+        <!-- BOTÃO VOLTAR AO INÍCIO -->
+        <div class="btn-start" id="btnStart">
+
+            <button type="button" class="submit start" id="startButton">
+                Responder Novamente
+            </button>
+
+            <a href="https://h4solution.com.br/" class="submit start" id="linkHomePage">
+                Voltar a Pagina H4
+            </a>
+
+        </div>
+
+    </div>
+
+    <script src="./scripts.js"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Administrativo | NPS</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <link rel="icon" href="/front/assets/img/logo-h4.png">
+
+    <!-- Biblioteca de gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <div class="dashboard">
+
+        <!-- MENU LATERAL -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>NPS <span>H4</span></h2>
+                <p>H4 Solutions</p>
+            </div>
+
+            <nav>
+                <a href="#" class="active">Dashboard</a>
+                <a href="#avaliacoes">Avaliações</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <p>Painel Administrativo</p>
+                <span>Versão 1.0</span>
+            </div>
+        </aside>
+
+
+        <!-- CONTEÚDO PRINCIPAL -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <h1>Dashboard</h1>
+                    <p>Acompanhe a satisfação dos seus clientes.</p>
+                </div>
+
+                <div class="user-info">
+                    <span>H4 Solutions</span>
+                </div>
+            </header>
+
+
+            <!-- FILTROS -->
+            <section class="filters">
+
+                <div class="filter-group">
+                    <label for="empresaFiltro">Empresa</label>
+                    <select id="empresaFiltro">
+                        <option value="">Todas as empresas</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="dataInicio">Data inicial</label>
+                    <input type="date" id="dataInicio">
+                </div>
+
+                <div class="filter-group">
+                    <label for="dataFim">Data final</label>
+                    <input type="date" id="dataFim">
+                </div>
+
+                <button id="limparFiltros">Limpar filtros</button>
+
+            </section>
+
+
+            <!-- INDICADORES -->
+            <section class="cards">
+
+                <div class="card nps-card">
+                    <p>NPS Geral</p>
+                    <h2 id="npsGeral">--</h2>
+                    <span>Pontuação de -100 a 100</span>
+                </div>
+
+                <div class="card">
+                    <p>Total de avaliações</p>
+                    <h2 id="totalAvaliacoes">0</h2>
+                    <span>Respostas recebidas</span>
+                </div>
+
+                <div class="card">
+                    <p>Promotores</p>
+                    <h2 id="totalPromotores">0</h2>
+                    <span id="percentualPromotores">0%</span>
+                </div>
+
+                <div class="card">
+                    <p>Neutros</p>
+                    <h2 id="totalNeutros">0</h2>
+                    <span id="percentualNeutros">0%</span>
+                </div>
+
+                <div class="card">
+                    <p>Detratores</p>
+                    <h2 id="totalDetratores">0</h2>
+                    <span id="percentualDetratores">0%</span>
+                </div>
+
+            </section>
+
+
+            <!-- GRÁFICOS -->
+            <section class="charts">
+
+                <div class="chart-card">
+                    <h3>Distribuição das notas</h3>
+                    <canvas id="graficoNotas"></canvas>
+                </div>
+
+                <div class="chart-card">
+                    <h3>Perfil dos clientes</h3>
+                    <canvas id="graficoCategorias"></canvas>
+                </div>
+
+            </section>
+
+
+
+            <!-- TABELA DE AVALIAÇÕES -->
+            <section class="table-section" id="avaliacoes">
+
+                <div class="table-header">
+                    <div>
+                        <h3>Avaliações dos clientes</h3>
+                        <p>Confira as respostas recebidas.</p>
+                    </div>
+                </div>
+
+                <div class="table-container">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Cliente</th>
+                                <th>E-mail</th>
+                                <th>Empresa</th>
+                                <th>Nota</th>
+                                <th>Motivo</th>
+                                <th>Atendimento</th>
+                                <th>Comprometimento</th>
+                                <th>Sugestão de melhoria</th>
+                                <th>Comentário</th>
+                                <th>Data</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tabelaAvaliacoes">
+                            <tr>
+                                <td colspan="10">
+                                    Carregando avaliações...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+
+            </section>
+
+
+        </main>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
