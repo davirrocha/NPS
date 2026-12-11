@@ -35,6 +35,18 @@ async function authMiddleware(req, res, next) {
             { algorithms: ['HS256'] }
         );
 
+        if (
+            !decoded ||
+            typeof decoded !== 'object' ||
+            !Number.isSafeInteger(decoded.id) ||
+            decoded.id <= 0 ||
+            !Number.isFinite(decoded.exp)
+        ) {
+            return res.status(401).json({
+                erro: 'Token de acesso inválido.'
+            });
+        }
+
     } catch (erro) {
 
         return res.status(401).json({

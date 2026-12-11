@@ -1,8 +1,8 @@
+
 /* ==========================================
    CONFIGURAÇÕES
 ========================================== */
 
-// Endereço do nosso backend
 const ambienteLocal = ['localhost', '127.0.0.1']
     .includes(window.location.hostname);
 
@@ -10,25 +10,51 @@ const API_URL = ambienteLocal
     ? 'http://localhost:3000/api/respostas'
     : 'https://api-nps.h4solution.com.br/api/respostas';
 
+const INTERVALO_ATUALIZACAO = 15000;
+const TIMEOUT_REQUISICAO = 10000;
+
 const token = sessionStorage.getItem('token');
 
+let todasAvaliacoes = [];
+
+let graficoNotas = null;
+let graficoCategorias = null;
+
+let carregandoDados = false;
+let sessaoEncerrada = false;
+let intervaloAtualizacao = null;
+let controladorRequisicao = null;
+
+
+/* ==========================================
+   ENCERRAR SESSÃO
+========================================== */
+
 function encerrarSessao() {
+
+    if (sessaoEncerrada) return;
+
+    sessaoEncerrada = true;
+
+    if (intervaloAtualizacao !== null) {
+        clearInterval(intervaloAtualizacao);
+        intervaloAtualizacao = null;
+    }
+
+    if (controladorRequisicao) {
+        controladorRequisicao.abort();
+    }
+
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('usuario');
 
     window.location.replace('login.html');
+
 }
 
 if (!token) {
     encerrarSessao();
 }
-
-// Armazenamento das avaliações
-let todasAvaliacoes = [];
-
-// Instâncias dos gráficos
-let graficoNotas = null;
-let graficoCategorias = null;
 
 
 /* ==========================================
@@ -36,6 +62,7 @@ let graficoCategorias = null;
 ========================================== */
 
 const elementos = {
+
     nps: document.getElementById('npsGeral'),
     total: document.getElementById('totalAvaliacoes'),
 
@@ -43,9 +70,14 @@ const elementos = {
     neutros: document.getElementById('totalNeutros'),
     detratores: document.getElementById('totalDetratores'),
 
-    percentualPromotores: document.getElementById('percentualPromotores'),
-    percentualNeutros: document.getElementById('percentualNeutros'),
-    percentualDetratores: document.getElementById('percentualDetratores'),
+    percentualPromotores:
+        document.getElementById('percentualPromotores'),
+
+    percentualNeutros:
+        document.getElementById('percentualNeutros'),
+
+    percentualDetratores:
+        document.getElementById('percentualDetratores'),
 
     empresa: document.getElementById('empresaFiltro'),
     dataInicio: document.getElementById('dataInicio'),
@@ -53,7 +85,29 @@ const elementos = {
 
     tabela: document.getElementById('tabelaAvaliacoes'),
     limparFiltros: document.getElementById('limparFiltros')
+
 };
+
+
+/* ==========================================
+   EXIBIR MENSAGEM NA TABELA
+========================================== */
+
+function exibirMensagemTabela(mensagem) {
+
+    elementos.tabela.replaceChildren();
+
+    const linha = document.createElement('tr');
+    const coluna = document.createElement('td');
+
+    coluna.colSpan = 10;
+    coluna.textContent = mensagem;
+
+    linha.appendChild(coluna);
+
+    elementos.tabela.appendChild(linha);
+
+}
 
 
 /* ==========================================
@@ -62,60 +116,104 @@ const elementos = {
 
 async function carregarDados() {
 
+    if (
+        !token ||
+        sessaoEncerrada ||
+        carregandoDados ||
+        document.hidden
+    ) {
+        return;
+    }
+
+    carregandoDados = true;
+
+    controladorRequisicao = new AbortController();
+
+    const timeout = setTimeout(() => {
+
+        controladorRequisicao?.abort();
+
+    }, TIMEOUT_REQUISICAO);
+
     try {
 
-        if (!token) return;
+        const resposta = await fetch(API_URL, {
 
-        const headers = {
-            'Authorization': `Bearer ${token}`
-        };
+            method: 'GET',
 
-        const [respostasResponse, resumoResponse] =
-            await Promise.all([
-                fetch(API_URL, { headers }),
-                fetch(`${API_URL}/resumo`, { headers })
-            ]);
+            headers: {
+                Authorization: `Bearer ${token}`
+            },
+
+            cache: 'no-store',
+
+            signal: controladorRequisicao.signal
+
+        });
 
         if (
-            respostasResponse.status === 401 ||
-            respostasResponse.status === 403 ||
-            resumoResponse.status === 401 ||
-            resumoResponse.status === 403
+            resposta.status === 401 ||
+            resposta.status === 403
         ) {
             encerrarSessao();
             return;
         }
 
-        if (!respostasResponse.ok || !resumoResponse.ok) {
-            throw new Error('Erro ao consultar a API.');
+        if (resposta.status === 429) {
+
+            throw new Error(
+                'Limite de requisições atingido.'
+            );
+
         }
 
-        const respostas = await respostasResponse.json();
-        const resumo = await resumoResponse.json();
+        if (!resposta.ok) {
+
+            throw new Error(
+                'Erro ao consultar a API.'
+            );
+
+        }
+
+        const respostas = await resposta.json();
 
         if (!Array.isArray(respostas)) {
-            throw new Error('Formato de avaliações inválido.');
+
+            throw new Error(
+                'Formato de avaliações inválido.'
+            );
+
         }
+
+        if (sessaoEncerrada) return;
 
         todasAvaliacoes = respostas;
 
         preencherFiltroEmpresas();
 
-        // Exibir indicadores e avaliações
         aplicarFiltros();
 
     } catch (erro) {
 
-        console.error('Erro ao carregar dados:', erro);
+        if (sessaoEncerrada) return;
 
-        elementos.tabela.innerHTML = `
-            <tr>
-                <td colspan="6">
-                    Não foi possível carregar as avaliações.
-                    Verifique se o backend está funcionando.
-                </td>
-            </tr>
-        `;
+        console.error(
+            'Erro ao carregar dados:',
+            erro.message
+        );
+
+        exibirMensagemTabela(
+            'Não foi possível atualizar as avaliações. ' +
+            'Aguarde a próxima atualização.'
+        );
+
+    } finally {
+
+        clearTimeout(timeout);
+
+        controladorRequisicao = null;
+
+        carregandoDados = false;
 
     }
 
@@ -132,16 +230,22 @@ function formatarData(data) {
 
     const dataString = String(data);
 
-    // Evita problemas de fuso horário
-    const partes = dataString.substring(0, 10).split('-');
+    const partes = dataString
+        .substring(0, 10)
+        .split('-');
 
-    if (partes.length !== 3) return dataString;
+    if (partes.length !== 3) {
+        return dataString;
+    }
 
     const [ano, mes, dia] = partes;
 
-    if (!ano || !mes || !dia) return dataString;
+    if (!ano || !mes || !dia) {
+        return dataString;
+    }
 
     return `${dia}/${mes}/${ano}`;
+
 }
 
 
@@ -151,7 +255,23 @@ function formatarData(data) {
 
 function classificarNota(nota) {
 
+    if (
+        nota === null ||
+        nota === undefined ||
+        nota === ''
+    ) {
+        return null;
+    }
+
     nota = Number(nota);
+
+    if (
+        !Number.isInteger(nota) ||
+        nota < 0 ||
+        nota > 10
+    ) {
+        return null;
+    }
 
     if (nota >= 9) return 'Promotor';
 
@@ -168,19 +288,30 @@ function classificarNota(nota) {
 
 function preencherFiltroEmpresas() {
 
+    const empresaSelecionada =
+        elementos.empresa.value;
+
     const empresas = [
+
         ...new Set(
+
             todasAvaliacoes
                 .map(item => item.empresa)
-                .filter(Boolean)
+                .filter(empresa =>
+                    typeof empresa === 'string' &&
+                    empresa.trim()
+                )
+
         )
-    ].sort();
+
+    ].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
     elementos.empresa.replaceChildren();
 
     const opcaoTodas = document.createElement('option');
 
     opcaoTodas.value = '';
+
     opcaoTodas.textContent = 'Todas as empresas';
 
     elementos.empresa.appendChild(opcaoTodas);
@@ -190,11 +321,24 @@ function preencherFiltroEmpresas() {
         const opcao = document.createElement('option');
 
         opcao.value = empresa;
+
         opcao.textContent = empresa;
 
         elementos.empresa.appendChild(opcao);
 
     });
+
+    // Preservar a empresa selecionada
+
+    if (empresas.includes(empresaSelecionada)) {
+
+        elementos.empresa.value = empresaSelecionada;
+
+    } else {
+
+        elementos.empresa.value = '';
+
+    }
 
 }
 
@@ -205,32 +349,43 @@ function preencherFiltroEmpresas() {
 
 function aplicarFiltros() {
 
-    const empresaSelecionada = elementos.empresa.value;
+    if (sessaoEncerrada) return;
+
+    const empresaSelecionada =
+        elementos.empresa.value;
 
     const dataInicio = elementos.dataInicio.value;
+
     const dataFim = elementos.dataFim.value;
 
-    const avaliacoesFiltradas = todasAvaliacoes.filter(item => {
+    const avaliacoesFiltradas =
+        todasAvaliacoes.filter(item => {
 
-        const data = String(item.data_resposta || '').substring(0, 10);
+            const data = String(
+                item.data_resposta || ''
+            ).substring(0, 10);
 
-        const correspondeEmpresa =
-            !empresaSelecionada ||
-            item.empresa === empresaSelecionada;
+            const correspondeEmpresa =
+                !empresaSelecionada ||
+                item.empresa === empresaSelecionada;
 
-        const correspondeDataInicio =
-            !dataInicio || data >= dataInicio;
+            const correspondeDataInicio =
+                !dataInicio ||
+                data >= dataInicio;
 
-        const correspondeDataFim =
-            !dataFim || data <= dataFim;
+            const correspondeDataFim =
+                !dataFim ||
+                data <= dataFim;
 
-        return (
-            correspondeEmpresa &&
-            correspondeDataInicio &&
-            correspondeDataFim
-        );
+            return (
 
-    });
+                correspondeEmpresa &&
+                correspondeDataInicio &&
+                correspondeDataFim
+
+            );
+
+        });
 
     atualizarIndicadores(avaliacoesFiltradas);
 
@@ -242,12 +397,10 @@ function aplicarFiltros() {
 
 
 /* ==========================================
-   ATUALIZAR INDICADORES
+   CALCULAR CATEGORIAS
 ========================================== */
 
-function atualizarIndicadores(avaliacoes) {
-
-    const total = avaliacoes.length;
+function calcularCategorias(avaliacoes) {
 
     let promotores = 0;
     let neutros = 0;
@@ -265,31 +418,77 @@ function atualizarIndicadores(avaliacoes) {
 
     });
 
+    return {
+
+        promotores,
+        neutros,
+        detratores,
+
+        totalValidas:
+            promotores + neutros + detratores
+
+    };
+
+}
+
+
+/* ==========================================
+   ATUALIZAR INDICADORES
+========================================== */
+
+function atualizarIndicadores(avaliacoes) {
+
+    const {
+
+        promotores,
+        neutros,
+        detratores,
+        totalValidas
+
+    } = calcularCategorias(avaliacoes);
+
     const percentual = quantidade => {
 
-        return total
-            ? ((quantidade / total) * 100).toFixed(1)
+        return totalValidas
+
+            ? (
+                (quantidade / totalValidas) * 100
+            ).toFixed(1)
+
             : '0.0';
 
     };
 
-    const percentualPromotores = percentual(promotores);
-    const percentualNeutros = percentual(neutros);
-    const percentualDetratores = percentual(detratores);
+    const percentualPromotores =
+        percentual(promotores);
 
-    const nps = total
+    const percentualNeutros =
+        percentual(neutros);
+
+    const percentualDetratores =
+        percentual(detratores);
+
+    const nps = totalValidas
+
         ? Math.round(
-            (promotores / total * 100) -
-            (detratores / total * 100)
+
+            (promotores / totalValidas * 100) -
+            (detratores / totalValidas * 100)
+
         )
+
         : 0;
 
-    elementos.nps.textContent = total ? nps : '--';
+    elementos.nps.textContent =
+        totalValidas ? nps : '--';
 
-    elementos.total.textContent = total;
+    elementos.total.textContent =
+        avaliacoes.length;
 
     elementos.promotores.textContent = promotores;
+
     elementos.neutros.textContent = neutros;
+
     elementos.detratores.textContent = detratores;
 
     elementos.percentualPromotores.textContent =
@@ -314,21 +513,32 @@ function atualizarGraficoNotas(avaliacoes) {
 
     avaliacoes.forEach(item => {
 
+        if (!classificarNota(item.nota)) return;
+
         const nota = Number(item.nota);
 
-        if (Number.isInteger(nota) && nota >= 0 && nota <= 10) {
-            distribuicao[nota]++;
-        }
+        distribuicao[nota]++;
 
     });
 
-    const contexto = document
-        .getElementById('graficoNotas')
-        .getContext('2d');
+    // Atualizar gráfico existente
 
     if (graficoNotas) {
-        graficoNotas.destroy();
+
+        graficoNotas.data.datasets[0].data =
+            distribuicao;
+
+        graficoNotas.update('none');
+
+        return;
+
     }
+
+    const contexto = document
+
+        .getElementById('graficoNotas')
+
+        .getContext('2d');
 
     graficoNotas = new Chart(contexto, {
 
@@ -337,8 +547,10 @@ function atualizarGraficoNotas(avaliacoes) {
         data: {
 
             labels: [
+
                 '0', '1', '2', '3', '4',
                 '5', '6', '7', '8', '9', '10'
+
             ],
 
             datasets: [{
@@ -374,25 +586,33 @@ function atualizarGraficoNotas(avaliacoes) {
             scales: {
 
                 x: {
+
                     ticks: {
                         color: '#94a3b8'
                     },
+
                     grid: {
                         display: false
                     }
+
                 },
 
                 y: {
+
                     beginAtZero: true,
 
                     ticks: {
+
                         color: '#94a3b8',
+
                         precision: 0
+
                     },
 
                     grid: {
                         color: '#2d333d'
                     }
+
                 }
 
             }
@@ -410,29 +630,40 @@ function atualizarGraficoNotas(avaliacoes) {
 
 function atualizarGraficoCategorias(avaliacoes) {
 
-    let promotores = 0;
-    let neutros = 0;
-    let detratores = 0;
+    const {
 
-    avaliacoes.forEach(item => {
+        promotores,
+        neutros,
+        detratores
 
-        const categoria = classificarNota(item.nota);
+    } = calcularCategorias(avaliacoes);
 
-        if (categoria === 'Promotor') promotores++;
+    const dados = [
 
-        if (categoria === 'Neutro') neutros++;
+        promotores,
+        neutros,
+        detratores
 
-        if (categoria === 'Detrator') detratores++;
+    ];
 
-    });
-
-    const contexto = document
-        .getElementById('graficoCategorias')
-        .getContext('2d');
+    // Atualizar gráfico existente
 
     if (graficoCategorias) {
-        graficoCategorias.destroy();
+
+        graficoCategorias.data.datasets[0].data =
+            dados;
+
+        graficoCategorias.update('none');
+
+        return;
+
     }
+
+    const contexto = document
+
+        .getElementById('graficoCategorias')
+
+        .getContext('2d');
 
     graficoCategorias = new Chart(contexto, {
 
@@ -441,23 +672,23 @@ function atualizarGraficoCategorias(avaliacoes) {
         data: {
 
             labels: [
+
                 'Promotores',
                 'Neutros',
                 'Detratores'
+
             ],
 
             datasets: [{
 
-                data: [
-                    promotores,
-                    neutros,
-                    detratores
-                ],
+                data: dados,
 
                 backgroundColor: [
+
                     '#22C55E',
                     '#EAB308',
                     '#EF4444'
+
                 ],
 
                 borderWidth: 0
@@ -479,8 +710,11 @@ function atualizarGraficoCategorias(avaliacoes) {
                     position: 'bottom',
 
                     labels: {
+
                         color: '#f1f5f9',
+
                         padding: 18
+
                     }
 
                 }
@@ -507,7 +741,6 @@ function atualizarGraficos(avaliacoes) {
 }
 
 
-
 /* ==========================================
    ATUALIZAR TABELA
 ========================================== */
@@ -518,24 +751,22 @@ function atualizarTabela(avaliacoes) {
 
     if (avaliacoes.length === 0) {
 
-        const linha = document.createElement('tr');
-        const coluna = document.createElement('td');
-
-        coluna.colSpan = 10;
-        coluna.textContent = 'Nenhuma avaliação encontrada.';
-
-        linha.appendChild(coluna);
-        elementos.tabela.appendChild(linha);
+        exibirMensagemTabela(
+            'Nenhuma avaliação encontrada.'
+        );
 
         return;
 
     }
+
+    const fragmento = document.createDocumentFragment();
 
     avaliacoes.forEach(item => {
 
         const linha = document.createElement('tr');
 
         const valores = [
+
             item.nome,
             item.email,
             item.empresa,
@@ -546,6 +777,7 @@ function atualizarTabela(avaliacoes) {
             item.sugestao_melhoria,
             item.comentario,
             formatarData(item.data_resposta)
+
         ];
 
         valores.forEach(valor => {
@@ -553,20 +785,26 @@ function atualizarTabela(avaliacoes) {
             const coluna = document.createElement('td');
 
             coluna.textContent =
-                valor === null || valor === undefined || valor === ''
+
+                valor === null ||
+                    valor === undefined ||
+                    valor === ''
+
                     ? '-'
+
                     : String(valor);
 
             linha.appendChild(coluna);
 
         });
 
-        elementos.tabela.appendChild(linha);
+        fragmento.appendChild(linha);
 
     });
 
-}
+    elementos.tabela.appendChild(fragmento);
 
+}
 
 
 /* ==========================================
@@ -574,58 +812,111 @@ function atualizarTabela(avaliacoes) {
 ========================================== */
 
 elementos.empresa.addEventListener(
+
     'change',
+
     aplicarFiltros
+
 );
 
 elementos.dataInicio.addEventListener(
+
     'change',
+
     aplicarFiltros
+
 );
 
 elementos.dataFim.addEventListener(
+
     'change',
+
     aplicarFiltros
+
+);
+
+elementos.limparFiltros.addEventListener(
+
+    'click',
+
+    () => {
+
+        elementos.empresa.value = '';
+
+        elementos.dataInicio.value = '';
+
+        elementos.dataFim.value = '';
+
+        aplicarFiltros();
+
+    }
+
 );
 
 
-elementos.limparFiltros.addEventListener('click', () => {
+/* ==========================================
+   CONTROLE DE VISIBILIDADE DA PÁGINA
+========================================== */
 
-    elementos.empresa.value = '';
+document.addEventListener(
 
-    elementos.dataInicio.value = '';
+    'visibilitychange',
 
-    elementos.dataFim.value = '';
+    () => {
 
-    aplicarFiltros();
+        if (
+            !document.hidden &&
+            !sessaoEncerrada &&
+            token
+        ) {
 
-});
+            carregarDados();
+
+        }
+
+    }
+
+);
 
 
 /* ==========================================
    INICIALIZAR PAINEL
 ========================================== */
 
-if (token) {
+if (token && !sessaoEncerrada) {
 
     try {
+
         const usuario = JSON.parse(
+
             sessionStorage.getItem('usuario') || '{}'
+
         );
 
-        document.getElementById('nomeUsuario').textContent =
+        document.getElementById('nomeUsuario')
+            .textContent =
+
             usuario?.nome || 'Administrador';
 
     } catch {
-        document.getElementById('nomeUsuario').textContent =
-            'Administrador';
+
+        document.getElementById('nomeUsuario')
+            .textContent = 'Administrador';
+
     }
 
     document.getElementById('btnLogout')
+
         .addEventListener('click', encerrarSessao);
 
     carregarDados();
 
-    // Atualização automática a cada 15 segundos
-    setInterval(carregarDados, 15000);
+    intervaloAtualizacao = setInterval(
+
+        carregarDados,
+
+        INTERVALO_ATUALIZACAO
+
+    );
+
 }

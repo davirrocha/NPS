@@ -3,21 +3,30 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Painel Administrativo | NPS</title>
 
-    <script>
-        if (!sessionStorage.getItem('token')) {
-            window.location.replace('login.html');
-        }
-    </script>
+    <meta http-equiv="Content-Security-Policy" content="
+            default-src 'self';
+            script-src 'self';
+            style-src 'self';
+            img-src 'self' data:;
+            font-src 'self';
+            connect-src 'self' https://api-nps.h4solution.com.br;
+            object-src 'none';
+            base-uri 'self';
+            form-action 'self';
+        ">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Painel Administrativo | NPS</title>
 
     <link rel="stylesheet" href="style.css">
 
     <link rel="icon" href="assets/img/logo-h4.png">
 
-    <!-- Biblioteca de gráficos -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Biblioteca de gráficos local -->
+    <script src="assets/js/chart.umd.min.js"></script>
+
 </head>
 
 <body>

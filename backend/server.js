@@ -64,7 +64,7 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-app.use(express.json({ limit: '100kb' }));
+
 
 // ==========================================
 // ARMAZENAMENTO PERSISTENTE DO RATE LIMIT
@@ -119,6 +119,8 @@ app.use('/api', limiteGeral);
 app.use('/api/auth/login', limiteLogin);
 
 app.post('/api/respostas', limiteRespostas);
+
+app.use(express.json({ limit: '100kb' }));
 
 // ==========================================
 // ROTAS
