@@ -20,6 +20,7 @@ if (process.env.NODE_ENV === 'production') {
 const db = require('./config/database');
 const respostasRoutes = require('./routes/respostas');
 const authRoutes = require('./routes/auth');
+const MySQLRateLimitStore = require('./stores/mysqlRateLimitStore');
 
 // ==========================================
 // SEGURANÇA
@@ -66,12 +67,22 @@ app.use(cors({
 app.use(express.json({ limit: '100kb' }));
 
 // ==========================================
+// ARMAZENAMENTO PERSISTENTE DO RATE LIMIT
+// ==========================================
+
+const storeGeral = new MySQLRateLimitStore('global:');
+const storeLogin = new MySQLRateLimitStore('login:');
+const storeRespostas = new MySQLRateLimitStore('respostas:');
+
+// ==========================================
 // LIMITES DE REQUISIÇÕES
 // ==========================================
 
 const limiteGeral = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 300,
+    store: storeGeral,
+    passOnStoreError: false,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: {
@@ -82,7 +93,8 @@ const limiteGeral = rateLimit({
 const limiteLogin = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 10,
-    skipSuccessfulRequests: true,
+    store: storeLogin,
+    passOnStoreError: false,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: {
@@ -93,6 +105,8 @@ const limiteLogin = rateLimit({
 const limiteRespostas = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 20,
+    store: storeRespostas,
+    passOnStoreError: false,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: {
@@ -145,31 +159,105 @@ app.get('/api/status', async (req, res) => {
 });
 
 // ==========================================
-// INICIALIZAÇÃO DO SERVIDOR
+// LIMPEZA DOS REGISTROS EXPIRADOS
 // ==========================================
 
-const PORT = process.env.PORT || 3000;
-
-async function testarBanco() {
+async function limparRateLimits() {
 
     try {
 
-        const conexao = await db.getConnection();
-
-        console.log('MySQL conectado com sucesso!');
-
-        conexao.release();
+        await storeGeral.cleanup();
 
     } catch (erro) {
 
-        console.error('Erro ao conectar ao MySQL:', erro.message);
+        console.error(
+            'Erro ao limpar registros do rate limit:',
+            erro.message
+        );
 
     }
 
 }
 
-testarBanco();
+// ==========================================
+// TRATAMENTO DE ERROS
+// ==========================================
 
-app.listen(PORT, () => {
-    console.log(`Servidor rodando na porta ${PORT}`);
+app.use((erro, req, res, next) => {
+
+    console.error('Erro na API:', erro.message);
+
+    if (res.headersSent) {
+        return next(erro);
+    }
+
+    const status = erro.status || erro.statusCode || 500;
+
+    if (status === 400) {
+        return res.status(400).json({
+            erro: 'Requisição inválida.'
+        });
+    }
+
+    if (status === 413) {
+        return res.status(413).json({
+            erro: 'Tamanho da requisição excedido.'
+        });
+    }
+
+    return res.status(500).json({
+        erro: 'Erro interno do servidor.'
+    });
+
 });
+
+// ==========================================
+// INICIALIZAÇÃO DO SERVIDOR
+// ==========================================
+
+const PORT = process.env.PORT || 3000;
+
+async function iniciarServidor() {
+
+    try {
+
+        await db.query('SELECT 1');
+
+        console.log('MySQL conectado com sucesso!');
+
+        // Verificar se a tabela do rate limit existe
+        await db.query(
+            'SELECT rate_key, hits, reset_time FROM rate_limits LIMIT 1'
+        );
+
+        console.log('Armazenamento do rate limit conectado!');
+
+        // Limpeza inicial
+        await limparRateLimits();
+
+        // Limpeza automática a cada 15 minutos
+        const intervaloLimpeza = setInterval(
+            limparRateLimits,
+            15 * 60 * 1000
+        );
+
+        intervaloLimpeza.unref();
+
+        app.listen(PORT, () => {
+            console.log(`Servidor rodando na porta ${PORT}`);
+        });
+
+    } catch (erro) {
+
+        console.error(
+            'Erro ao inicializar o servidor:',
+            erro.message
+        );
+
+        process.exit(1);
+
+    }
+
+}
+
+iniciarServidor();
