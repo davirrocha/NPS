@@ -13,28 +13,6 @@ if (process.env.NODE_ENV === 'production') {
     app.set('trust proxy', 'loopback');
 }
 
-// DIAGNÓSTICO TEMPORÁRIO DO PROXY
-
-app.use((req, res, next) => {
-
-    if (
-        process.env.NODE_ENV === 'production' &&
-        req.path === '/api/status'
-    ) {
-        console.log('DIAGNÓSTICO PROXY:', {
-            ip: req.ip,
-            ips: req.ips,
-            remoteAddress: req.socket.remoteAddress,
-            xRealIp: req.headers['x-real-ip'],
-            xForwardedFor: req.headers['x-forwarded-for'],
-            xForwardedProto: req.headers['x-forwarded-proto']
-        });
-    }
-
-    next();
-
-});
-
 // ==========================================
 // IMPORTAÇÕES
 // ==========================================
